@@ -11,9 +11,7 @@ router = APIRouter(prefix="/comments", tags=["comments"])
 
 
 @router.get("", response_model=list[CommentRead])
-def list_comments(
-    task_id: int | None = None, session: Session = Depends(get_session)
-):
+def list_comments(task_id: int | None = None, session: Session = Depends(get_session)):
     query = select(Comment).order_by(Comment.id)
     if task_id is not None:
         query = query.where(Comment.task_id == task_id)
