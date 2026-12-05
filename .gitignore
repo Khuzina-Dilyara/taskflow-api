@@ -4,3 +4,10 @@ __pycache__/
 .env
 .idea/
 .vscode/
+
+pgdata/
+postgres-data/
+.env.*
+!.env.example
+.ruff_cache/
+.pytest_cache/

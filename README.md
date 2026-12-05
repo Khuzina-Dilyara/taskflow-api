@@ -46,15 +46,15 @@ curl -X POST http://localhost:8000/v1/projects \
 ```bash
 curl -X POST http://localhost:8000/v1/tasks \
   -H 'Content-Type: application/json' \
-  -d '{"project_id": 1, "assignee_id": 1, "label_id": 1, "title": "Поднять окружение", "priority": "high"}'
+  -d '{"project_id": 1, "title": "Поднять окружение", "priority": "high"}'
 ```
 
 ```json
 {
   "id": 1,
   "project_id": 1,
-  "assignee_id": 1,
-  "label_id": 1,
+  "assignee_id": null,
+  "label_id": null,
   "title": "Поднять окружение",
   "description": null,
   "status": "open",
@@ -100,7 +100,7 @@ curl -X PATCH http://localhost:8000/v1/tasks/1 \
 
 ```bash
 docker compose exec api alembic upgrade head
-docker compose exec api alembic downgrade base
+## downgrade base удаляет таблицы. Проверяйте откат исключительно на отдельной тестовой БД.
 ```
 
 Alembic берёт адрес базы из `DATABASE_URL`. Схема меняется только миграциями:
@@ -129,3 +129,27 @@ alembic/         миграции
 Dockerfile
 docker-compose.yml
 ```
+
+## Локальные проверки
+
+Установите инструменты командой `python -m pip install -r requirements-dev.txt`. Выполните `ruff format --check .` и `ruff check .`. Направьте DATABASE_URL на отдельную пустую базу PostgreSQL 16, затем проверьте её схему и API:
+
+```sh
+alembic upgrade head
+alembic downgrade base
+alembic upgrade head
+alembic upgrade head
+alembic check
+python -m pytest
+```
+
+## Демонстрация логов
+
+```sh
+docker compose exec -e LOG_LEVEL=DEBUG api python -m app.logs
+docker compose logs api
+```
+
+Первая команда выводит пять учебных сообщений в отдельном процессе. Вторая показывает реальные события сервиса. В .env можно установить LOG_LEVEL в DEBUG, INFO, WARNING, ERROR или CRITICAL и применить изменение через `docker compose up -d`. Выводятся сообщения выбранного уровня и выше. Например, при WARNING видны отклонённые запросы и ошибки. Именованный Logger принимает сообщение, StreamHandler направляет его в stderr, Formatter задаёт вид строки. logger.error сообщает об ошибке. logger.exception вызывают внутри except, чтобы приложить стек текущего исключения. Форматтер приложения исключает сообщение драйвера, которое может содержать значения из БД.
+
+Основа приложения и история исходной миграции сохранены из учебного образца. [Документация Python 3.12 по logging](https://docs.python.org/3.12/library/logging.html#logger-objects).
