@@ -18,4 +18,6 @@ def get_or_404(session: Session, model: type[ModelT], obj_id: int) -> ModelT:
 
 def apply_changes(obj: Base, payload: BaseModel) -> None:
     for field, value in payload.model_dump(exclude_unset=True).items():
+        if value is None and not obj.__table__.columns[field].nullable:
+            raise HTTPException(422, f"{field} cannot be null")
         setattr(obj, field, value)
